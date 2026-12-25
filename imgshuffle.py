@@ -115,14 +115,17 @@ def slideshow(screen, cfg, pool):
     mode = cfg["transition"]
     duration = cfg["transition_duration"] if mode != "none" else 0
     current = None
+    refresh = ()
     deadline = 0
     while True:
         if current is not None and not cfg["preload"]:
-            if not wait_until(screen, current, deadline):
+            if not wait_until(screen, current, deadline, refresh=refresh):
                 return
+            refresh = ()
         pending = pool.submit(next_frame, *args)
-        if not wait_until(screen, current, deadline, pending):
+        if not wait_until(screen, current, deadline, pending, refresh):
             return
+        refresh = ()
         upcoming = pending.result()
         if current is not None and duration:
             start = monotonic()
@@ -131,22 +134,33 @@ def slideshow(screen, cfg, pool):
                 tick = min(duration, elapsed + 1 / cfg["transition_fps"])
                 if not wait_until(screen, None, start + tick):
                     return
+        draw(screen, upcoming, None, "none", 0)
+        shown = monotonic()
+        if current is None:
+            # Some fullscreen backends lose the first flip while switching modes.
+            refresh = (shown + 0.1, shown + 0.5)
         current = upcoming
-        draw(screen, current, None, "none", 0)
-        deadline = monotonic() + cfg["display_time"]
+        deadline = shown + cfg["display_time"]
         if len(paths) - len(failed) == 1:
-            wait_until(screen, current, math.inf)
+            wait_until(screen, current, math.inf, refresh=refresh)
             return
 
 
-def wait_until(screen, current, deadline, pending=None):
+def wait_until(screen, current, deadline, pending=None, refresh=()):
     """Sleep until both the display interval and any pending load finish."""
     while True:
-        remaining = deadline - monotonic()
+        now = monotonic()
+        remaining = deadline - now
         if remaining <= 0:
             if pending is None or pending.done():
                 return True
             remaining = 0.02
+        if refresh:
+            if now >= refresh[0]:
+                draw(screen, current, None, "none", 0)
+                refresh = refresh[1:]
+                continue
+            remaining = min(remaining, refresh[0] - now)
         timeout = max(1, math.ceil(min(remaining, 3600) * 1000))
         first = pygame.event.wait(timeout)
         for event in [first, *pygame.event.get()]:
@@ -155,7 +169,8 @@ def wait_until(screen, current, deadline, pending=None):
             ):
                 return False
             if current is not None and event.type in (
-                pygame.WINDOWEXPOSED, pygame.WINDOWRESTORED
+                pygame.WINDOWEXPOSED, pygame.WINDOWRESTORED, pygame.WINDOWSHOWN,
+                pygame.WINDOWFOCUSGAINED, pygame.WINDOWSIZECHANGED
             ):
                 draw(screen, current, None, "none", 0)
 

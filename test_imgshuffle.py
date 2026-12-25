@@ -77,3 +77,23 @@ class SlideshowTests(unittest.TestCase):
                     patch.object(app, "prepare", wraps=app.prepare) as prepare:
                 app.slideshow(self.screen, self.cfg, pool)
                 self.assertEqual(prepare.call_count, 2)
+
+    def test_lost_first_flip_is_repainted_before_transition(self):
+        self.cfg.update(shuffle=False, display_time=0.25, transition="crossfade")
+        original = app.draw
+        shown = []
+
+        def simulate_startup(screen, current, upcoming, mode, progress):
+            original(screen, current, upcoming, mode, progress)
+            if not shown:
+                screen.fill("black")  # Fullscreen switch discards the first flip.
+            shown.append((mode, screen.get_at((20, 20))))
+            if mode == "crossfade":
+                pygame.event.post(pygame.event.Event(pygame.QUIT))
+
+        pygame.event.clear()
+        with ThreadPoolExecutor(1) as pool, patch.object(app, "draw", simulate_startup), \
+                patch.object(app, "prepare", wraps=app.prepare) as prepare:
+            app.slideshow(self.screen, self.cfg, pool)
+        self.assertIn(("none", pygame.Color("red")), shown[:-1])
+        self.assertEqual(prepare.call_count, 2)
