@@ -1,5 +1,11 @@
 {
   "image_folder": "/path/to/images",
-  "display_time": 15
+  "display_time": 15,
+  "transition": "crossfade",
+  "transition_duration": 1.5,
+  "transition_fps": 60,
+  "recursive": true,
+  "shuffle": true,
+  "preload": true,
+  "background_color": "#000000"
 }
-
