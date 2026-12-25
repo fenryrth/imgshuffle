@@ -1,50 +1,76 @@
 # imgShuffle
 
-This project is a simple screensaver built using the PyGame library. It displays a random sequence of images from a specified folder, fitting them to the screen while preserving their aspect ratios. The screensaver features fade transitions between images and hides the mouse cursor when active.
+Turn a folder of photos into a fullscreen slideshow. imgShuffle fits each
+image to the screen without cropping or stretching it. It can shuffle your
+photos, include subfolders and crossfade between slides. Press **Esc** to exit.
 
-## Features
+## Install on Pop!_OS or Linux
 
-- Displays images from a user-specified folder.
-- Scales images to fit the screen while maintaining the aspect ratio.
-- Randomly shuffles images each time the screensaver starts.
-- Implements fade transitions between images.
-- Hides the mouse cursor during operation.
-- Exits immediately on pressing the `Esc` key.
+You'll need Git and Conda. If you already have this repository and the
+`imgshuffle` Conda environment, skip to step 2 in your updated project folder.
 
-
-## Installation using conda
+### 1. Download imgShuffle and create the environment
 
 ```bash
-git clone --branch v2 https://github.com/fenryrth/imgshuffle.git
-cd imgshuffle/
+git clone https://github.com/fenryrth/imgshuffle.git
+cd imgshuffle
 conda env create -f environment.yml
-conda activate imgshuffle
 ```
 
-### The manual way
+### 2. Install the terminal command
+
+Run this once from the project folder. No sudo is needed.
 
 ```bash
-conda create -n imgshuffle python=3.10
-conda activate imgshuffle
-git clone --branch v2 https://github.com/fenryrth/imgshuffle.git
-cd imgshuffle/
-pip install -r requirements.txt
+conda run -n imgshuffle python install_command.py
 ```
-## Edit config
-You need to edit the `config.json` file before you can run the program.
-Change the path to your preferred image folder.
-You can also edit how long each image is shown on your screen. The default is 15 seconds.
 
-## Run imgShuffle
+The script creates `~/.local/bin/imgshuffle`. It remembers the project folder
+and the Python interpreter in your Conda environment. Keep both in place.
+If you move either one, run the installer again.
+
+### 3. Choose your photos
+
+Open [config.json](config.json) in a text editor. Replace
+`/path/to/images` with your photo directory, for example `~/Pictures`.
+Save the file. The supplied configuration includes photos in subfolders.
+
+### 4. Start the slideshow
+
+From any directory, without activating Conda, run
+
 ```bash
+imgshuffle
+```
+
+If your shell reports `command not found`, run the following and try again.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+On Pop!_OS, signing out and back in usually adds that directory to your
+PATH. If needed, add the export line to your shell startup file.
+
+## Run without installing the terminal command
+
+After setting your photo directory, run the following from the project folder.
+
+```bash
+conda run -n imgshuffle python imgshuffle.py
+```
+
+Alternatively, with Python 3.10 in a virtual environment, run
+
+```bash
+python -m pip install -r requirements.txt
 python imgshuffle.py
-
 ```
 
-## v2 settings
+## Settings
 
 Existing two-key configurations work. Set `image_folder` to a directory
-and launch from the directory containing config.json. The supplied example
+in config.json. Relative paths resolve from the project folder when using the launcher. The supplied example
 enables recursive scanning and a 1.5-second crossfade. Omitted options use
 the defaults below.
 
@@ -65,22 +91,8 @@ Unreadable files are skipped until restart. With one usable image the
 display stays still. Press Esc to exit. If a file is still loading,
 shutdown waits for the worker to finish.
 
-Run the headless tests with `python -m unittest`.
+## Maintenance
 
-## Terminal command on Pop!_OS / Linux
-
-From the repository, install once with your existing Conda environment:
-
-```bash
-conda run -n imgshuffle python install_command.py
-```
-
-Run `imgshuffle` from any directory. The launcher in `~/.local/bin`
-uses the selected Python interpreter and the repository's config.json.
-Keep both the checkout and environment. Repeat installation if either moves.
-
-If the command is missing, run `export PATH="$HOME/.local/bin:$PATH"`
-for this session. For future sessions, log out and back in on Pop!_OS
-or add that line to your shell startup file.
-
-To uninstall the launcher, run `rm ~/.local/bin/imgshuffle`.
+- To update, back up your edited `config.json` and run `git pull --ff-only` from the project folder on `main`.
+- To remove just the terminal command, run `rm ~/.local/bin/imgshuffle`.
+- To run the headless tests, use `conda run -n imgshuffle python -m unittest` in the project folder.
