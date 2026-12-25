@@ -66,3 +66,21 @@ display stays still. Press Esc to exit. If a file is still loading,
 shutdown waits for the worker to finish.
 
 Run the headless tests with `python -m unittest`.
+
+## Terminal command on Pop!_OS / Linux
+
+From the repository, install once with your existing Conda environment:
+
+```bash
+conda run -n imgshuffle python install_command.py
+```
+
+Run `imgshuffle` from any directory. The launcher in `~/.local/bin`
+uses the selected Python interpreter and the repository's config.json.
+Keep both the checkout and environment. Repeat installation if either moves.
+
+If the command is missing, run `export PATH="$HOME/.local/bin:$PATH"`
+for this session. For future sessions, log out and back in on Pop!_OS
+or add that line to your shell startup file.
+
+To uninstall the launcher, run `rm ~/.local/bin/imgshuffle`.
